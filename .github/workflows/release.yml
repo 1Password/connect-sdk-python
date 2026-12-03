@@ -1,8 +1,10 @@
 name: Release SDK if needed
 
-# Publishes onepasswordconnectsdk to PyPI with PyPI trusted publishing (OIDC), so no PyPI
-# token is involved. The trusted publisher on pypi.org is bound to this file (release.yml)
-# and the `pypi` environment; renaming either breaks publishing.
+# Publishes onepasswordconnectsdk to PyPI with PyPI trusted publishing (OIDC) when the
+# `PYPI_TRUSTED_PUBLISHING` repository variable is set to `true`. Otherwise it falls back to
+# the PYPI_API_TOKEN secret, until the trusted publisher on pypi.org is set up and the token
+# is removed. The trusted publisher is bound to this file (release.yml) and the `pypi`
+# environment; renaming either breaks publishing.
 #
 # Runs when a release/* PR is merged into main. The publish job waits for approval on the
 # `pypi` environment before anything is uploaded.
@@ -75,10 +77,13 @@ jobs:
           name: dist
           path: dist/
 
-      # No password: the action exchanges the job's OIDC token for a short-lived PyPI
-      # token, and attaches PEP 740 attestations to the uploaded files.
+      # With no password, the action exchanges the job's OIDC token for a short-lived PyPI
+      # token and attaches PEP 740 attestations to the uploaded files. Until the
+      # PYPI_TRUSTED_PUBLISHING variable is `true`, it uploads with the API token instead.
       - name: Publish to PyPI
         uses: step-security/gh-action-pypi-publish@eccc9148d1fa355476d98c01819ec34b75a86f24 # v1.14.2
+        with:
+          password: ${{ vars.PYPI_TRUSTED_PUBLISHING != 'true' && secrets.PYPI_API_TOKEN || '' }}
 
   # Kept in its own job so only this job can write to the repo, and the publish job
   # (which holds the PyPI OIDC token) stays read-only.
