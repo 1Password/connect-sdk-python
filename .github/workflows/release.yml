@@ -34,7 +34,7 @@ jobs:
       - name: Build the package
         run: poetry build
       - name: Publish to PyPi
-        uses: step-security/gh-action-pypi-publish@eccc9148d1fa355476d98c01819ec34b75a86f24 # v1.14.2
+        uses: step-security/gh-action-pypi-publish@cd7a8f975116589c5bbb973e003697e2e8127269 # v1.14.3
         with:
           password: ${{ secrets.PYPI_API_TOKEN }}
       - name: Create Release tag
