@@ -17,6 +17,16 @@ from onepasswordconnectsdk.client import (
 # creating client using OP_CONNECT_TOKEN and OP_CONNECT_HOST environment variables
 connect_client_from_env: Client = new_client_from_environment()
 
+# Use an application-specific token and the default OP_CONNECT_HOST.
+app_client = new_client_from_environment(token_env="APP_CONNECT_TOKEN")
+
+# Select both variable names independently. Explicit url and token values
+# take precedence. Missing custom variables raise the usual configuration
+# exceptions without falling back to the default variable names.
+other_client = new_client_from_environment(
+    host_env="OTHER_CONNECT_HOST", token_env="OTHER_CONNECT_TOKEN"
+)
+
 # creates a client by supplying hostname and 1Password Connect API token
 connect_client_from_token: Client = new_client(
     "{1Password_Connect_Host}",
