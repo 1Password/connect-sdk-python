@@ -419,14 +419,20 @@ def new_client(url: str, token: str, is_async: bool = False, config: Optional[Cl
 
 
 def new_client_from_environment(
-    url: Optional[str] = None, token: Optional[str] = None
+    url: Optional[str] = None,
+    token: Optional[str] = None,
+    *,
+    host_env: str = CONNECT_HOST_ENV_VARIABLE,
+    token_env: str = ENV_SERVICE_ACCOUNT_JWT_VARIABLE,
 ) -> Union[AsyncClient, Client]:
     """Builds a new client for interacting with 1Password Connect
-    using OP_CONNECT_HOST and OP_CONNECT_TOKEN when url or token are omitted.
+    using environment variables when url or token are omitted.
 
     Parameters:
-    url: The url of the 1Password Connect API; if omitted, read from OP_CONNECT_HOST.
-    token: The Connect token; if omitted, read from OP_CONNECT_TOKEN.
+    url: Explicit Connect API URL, overriding host_env.
+    token: Explicit Connect token, overriding token_env.
+    host_env: Environment variable for the URL (default OP_CONNECT_HOST).
+    token_env: Environment variable for the token (default OP_CONNECT_TOKEN).
 
     Returns:
     Union[AsyncClient, Client]: The 1Password Connect client (async if OP_CONNECT_CLIENT_ASYNC is True).
@@ -434,18 +440,18 @@ def new_client_from_environment(
     is_async = os.environ.get(ENV_IS_ASYNC_CLIENT) == "True"
 
     if url is None:
-        url = os.environ.get(CONNECT_HOST_ENV_VARIABLE)
+        url = os.environ.get(host_env)
         if url is None:
             raise EnvironmentHostNotSetException(
-                f"{CONNECT_HOST_ENV_VARIABLE} environment variable is not set"
+                f"{host_env} environment variable is not set"
             )
 
     if token is None:
-        token = os.environ.get(ENV_SERVICE_ACCOUNT_JWT_VARIABLE)
+        token = os.environ.get(token_env)
         if token is None:
             raise EnvironmentTokenNotSetException(
                 "There is no token available in the "
-                f"{ENV_SERVICE_ACCOUNT_JWT_VARIABLE} variable"
+                f"{token_env} variable"
             )
 
     return new_client(url, token, is_async)
