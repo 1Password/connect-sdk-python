@@ -232,6 +232,8 @@ def _set_values_for_item(
                 {parsed_field.name}"
             )
 
+        section, label = path_parts
+        expected_section_id = (sections.get(section) or section) if section else None
         value_found = False
         for field in item.fields:
             try:
@@ -239,23 +241,19 @@ def _set_values_for_item(
             except AttributeError:
                 section_id = None
 
-            if field.label == path_parts[1]:
-                if (
-                    section_id is None
-                    or (section_id == sections.get(path_parts[0]))
-                    or path_parts[0] in sections.values()
-                ):
-                    value_found = True
+            if field.label != label or section_id != expected_section_id:
+                continue
 
-                    if config_object:
-                        setattr(config_object, parsed_field.name, field.value)
-                    else:
-                        config_dict[parsed_field.name] = field.value
-                    break
+            value_found = True
+            if config_object:
+                setattr(config_object, parsed_field.name, field.value)
+            else:
+                config_dict[parsed_field.name] = field.value
+            break
         if not value_found:
             raise UnknownSectionAndFieldTag(
-                f"There is no section {path_parts[0]} \
-                for field {path_parts[1]}"
+                f"There is no section {section} \
+                for field {label}"
             )
 
 
