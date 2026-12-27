@@ -81,8 +81,9 @@ def load_dict(client: "Client", config: dict):
 
     opitem (required): describes the name of the item to access from 1Password
 
-    offield (required): describes the name of the field to access within
-    the specified item
+    opfield (required): the section and field label, separated by the first
+    period. Additional periods are part of the field label. Use an empty
+    section for fields outside a section, for example .test.name@example.com.
 
     opvault: Only required if OP_VAULT is not set. Used to decribe the
     vault in which to fetch the item
@@ -140,7 +141,8 @@ def load(client: "Client", config: object):
     opitem (required): describes the name of the item to access from 1Password
 
     opfield (required): describes the name of the field to access
-    within the specified item
+    within the specified item. The first period separates the section from
+    the field label; additional periods are part of the field label.
 
     opvault: Only required if OP_VAULT is not set. Used to decribe
     the vault in which to fetch the item
@@ -223,13 +225,15 @@ def _set_values_for_item(
                 for {parsed_field.name}"
             )
 
-        path_parts = parsed_field.tag.split(".")
+        path_parts = parsed_field.tag.split(".", 1)
         if len(path_parts) != 2:
             raise InvalidFieldPathException(
                 f"Invalid field path format for \
                 {parsed_field.name}"
             )
 
+        section, label = path_parts
+        expected_section_id = (sections.get(section) or section) if section else None
         value_found = False
         for field in item.fields:
             try:
@@ -237,23 +241,19 @@ def _set_values_for_item(
             except AttributeError:
                 section_id = None
 
-            if field.label == path_parts[1]:
-                if (
-                    section_id is None
-                    or (section_id == sections.get(path_parts[0]))
-                    or path_parts[0] in sections.values()
-                ):
-                    value_found = True
+            if field.label != label or section_id != expected_section_id:
+                continue
 
-                    if config_object:
-                        setattr(config_object, parsed_field.name, field.value)
-                    else:
-                        config_dict[parsed_field.name] = field.value
-                    break
+            value_found = True
+            if config_object:
+                setattr(config_object, parsed_field.name, field.value)
+            else:
+                config_dict[parsed_field.name] = field.value
+            break
         if not value_found:
             raise UnknownSectionAndFieldTag(
-                f"There is no section {path_parts[0]} \
-                for field {path_parts[1]}"
+                f"There is no section {section} \
+                for field {label}"
             )
 
 

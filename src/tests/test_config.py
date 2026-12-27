@@ -1,6 +1,8 @@
 from httpx import Response
+import pytest
 import onepasswordconnectsdk
 from onepasswordconnectsdk import client
+from onepasswordconnectsdk.config import UnknownSectionAndFieldTag
 
 VAULT_ID = "abcdefghijklmnopqrstuvwxyz"
 ITEM_NAME1 = "TEST USER"
@@ -23,6 +25,69 @@ class Config:
 
 
 CONFIG_CLASS = Config()
+
+
+@pytest.mark.parametrize("section", ["", "section1"])
+@pytest.mark.parametrize("use_object", [False, True])
+def test_load_dotted_field_labels(respx_mock, section, use_object):
+    field = {"id": "email", "label": "test.name@example.com", "value": "secret"}
+    if section:
+        field["section"] = {"id": section}
+    payload = dict(item, fields=[field])
+    respx_mock.get(f"v1/vaults/{VAULT_ID}/items/{ITEM_ID1}").mock(
+        return_value=Response(200, json=payload)
+    )
+    field_path = f"{section}.test.name@example.com"
+    if use_object:
+        class DottedConfig:
+            password: f'opitem:{ITEM_ID1} opfield:{field_path} opvault:{VAULT_ID}'
+
+        result = onepasswordconnectsdk.load(SS_CLIENT, DottedConfig())
+        assert result.password == "secret"
+    else:
+        result = onepasswordconnectsdk.load_dict(SS_CLIENT, {
+            "password": {"opitem": ITEM_ID1, "opfield": field_path, "opvault": VAULT_ID}
+        })
+        assert result == {"password": "secret"}
+
+
+@pytest.mark.parametrize("use_object", [False, True])
+@pytest.mark.parametrize("label", ["password", "test.name@example.com"])
+@pytest.mark.parametrize("section, root_first, expected", [
+    ("Main Login", True, "target"),
+    ("Main Login", False, "target"),
+    ("sec2", False, "target"),
+    ("Missing", True, None),
+    ("", False, "root"),
+])
+def test_load_duplicate_field_labels(respx_mock, use_object, label, section, root_first, expected):
+    root = {"id": "root", "label": label, "value": "root"}
+    other = {"id": "other", "label": label, "value": "other", "section": {"id": "sec1"}}
+    target = {"id": "target", "label": label, "value": "target", "section": {"id": "sec2"}}
+    payload = dict(item, sections=[
+        {"id": "sec1", "label": "Other"},
+        {"id": "sec2", "label": "Main Login"},
+    ], fields=[root, target, other] if root_first else [other, target, root])
+    respx_mock.get(f"v1/vaults/{VAULT_ID}/items/{ITEM_ID1}").mock(
+        return_value=Response(200, json=payload)
+    )
+    field_path = f"{section}.{label}"
+
+    def lookup():
+        if use_object:
+            class ConfigWithSection:
+                password: f'opitem:{ITEM_ID1} opfield:"{field_path}" opvault:{VAULT_ID}'
+
+            return onepasswordconnectsdk.load(SS_CLIENT, ConfigWithSection()).password
+        return onepasswordconnectsdk.load_dict(SS_CLIENT, {
+            "password": {"opitem": ITEM_ID1, "opfield": field_path, "opvault": VAULT_ID}
+        })["password"]
+
+    if expected is None:
+        with pytest.raises(UnknownSectionAndFieldTag):
+            lookup()
+    else:
+        assert lookup() == expected
 
 
 def test_load(respx_mock):
