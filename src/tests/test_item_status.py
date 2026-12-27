@@ -35,6 +35,8 @@ async def invoke(request):
     ("get_item_by_id", "GET", f"/{ITEM}", (ITEM, VAULT)),
     ("get_item_by_title", "GET", "", ("Login", VAULT)),
     ("get_items", "GET", "", (VAULT,)),
+    ("get_items_by_tag", "GET", "", (VAULT, "secret-service")),
+    ("get_items_by_tags", "GET", "", (VAULT, "secret-service")),
     ("get_file", "GET", f"/{ITEM}/files/{FILE}", (FILE, ITEM, VAULT)),
     ("get_files", "GET", f"/{ITEM}/files", (ITEM, VAULT)),
     ("get_file_content", "GET", f"/{ITEM}/files/{FILE}/content", (FILE, ITEM, VAULT)),

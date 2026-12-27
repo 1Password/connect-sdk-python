@@ -2,7 +2,7 @@
 # Latest
 
 ## Features
-  * A user-friendly description of a new feature. {issue-number}
+  * Add `get_items_by_tag()` and `get_items_by_tags()` to list items filtered by a specific tag. {#40}
 
 ## Fixes
  * A user-friendly description of a fix. {issue-number}
