@@ -55,7 +55,8 @@ class AsyncClient:
         except HTTPError:
             raise FailedToRetrieveItemException(
                 f"Unable to retrieve item. Received {response.status_code}\
-                                     for {url} with message: {response.json().get('message')}"
+                                     for {url} with message: {response.json().get('message')}",
+                status_code=response.status_code,
             )
         return self.serializer.deserialize(response.content, "File")
 
@@ -67,7 +68,8 @@ class AsyncClient:
         except HTTPError:
             raise FailedToRetrieveItemException(
                 f"Unable to retrieve item. Received {response.status_code}\
-                             for {url} with message: {response.json().get('message')}"
+                             for {url} with message: {response.json().get('message')}",
+                status_code=response.status_code,
             )
         return self.serializer.deserialize(response.content, "list[File]")
 
@@ -81,7 +83,8 @@ class AsyncClient:
         except HTTPError:
             raise FailedToRetrieveItemException(
                 f"Unable to retrieve items. Received {response.status_code} \
-                     for {url} with message: {response.json().get('message')}"
+                     for {url} with message: {response.json().get('message')}",
+                status_code=response.status_code,
             )
         return response.content
 
@@ -172,7 +175,8 @@ class AsyncClient:
         except HTTPError:
             raise FailedToRetrieveItemException(
                 f"Unable to retrieve items. Received {response.status_code} \
-                     for {url} with message: {response.json().get('message')}"
+                     for {url} with message: {response.json().get('message')}",
+                status_code=response.status_code,
             )
 
         if len(response.json()) != 1:
@@ -207,7 +211,8 @@ class AsyncClient:
         except HTTPError:
             raise FailedToRetrieveItemException(
                 f"Unable to retrieve items. Received {response.status_code} \
-                     for {url} with message: {response.json().get('message')}"
+                     for {url} with message: {response.json().get('message')}",
+                status_code=response.status_code,
             )
 
         return self.serializer.deserialize(response.content, "list[SummaryItem]")
@@ -231,7 +236,8 @@ class AsyncClient:
         except HTTPError:
             raise FailedToRetrieveItemException(
                 f"Unable to delete item. Received {response.status_code}\
-                     for {url} with message: {response.json().get('message')}"
+                     for {url} with message: {response.json().get('message')}",
+                status_code=response.status_code,
             )
 
     async def create_item(self, vault_id: str, item: Item) -> Item:
@@ -256,7 +262,8 @@ class AsyncClient:
         except HTTPError:
             raise FailedToRetrieveItemException(
                 f"Unable to post item. Received {response.status_code}\
-                    for {url} with message: {response.json().get('message')}"
+                    for {url} with message: {response.json().get('message')}",
+                status_code=response.status_code,
             )
         return self.serializer.deserialize(response.content, "Item")
 
@@ -285,7 +292,8 @@ class AsyncClient:
         except HTTPError:
             raise FailedToRetrieveItemException(
                 f"Unable to post item. Received {response.status_code}\
-                    for {url} with message: {response.json().get('message')}"
+                    for {url} with message: {response.json().get('message')}",
+                status_code=response.status_code,
             )
         return self.serializer.deserialize(response.content, "Item")
 

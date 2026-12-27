@@ -63,7 +63,8 @@ class Client:
         except HTTPError:
             raise FailedToRetrieveItemException(
                 f"Unable to retrieve item. Received {response.status_code}\
-                                     for {url} with message: {response.json().get('message')}"
+                                     for {url} with message: {response.json().get('message')}",
+                status_code=response.status_code,
             )
         return self.serializer.deserialize(response.content, "File")
 
@@ -75,7 +76,8 @@ class Client:
         except HTTPError:
             raise FailedToRetrieveItemException(
                 f"Unable to retrieve item. Received {response.status_code}\
-                             for {url} with message: {response.json().get('message')}"
+                             for {url} with message: {response.json().get('message')}",
+                status_code=response.status_code,
             )
         return self.serializer.deserialize(response.content, "list[File]")
 
@@ -89,7 +91,8 @@ class Client:
         except HTTPError:
             raise FailedToRetrieveItemException(
                 f"Unable to retrieve items. Received {response.status_code} \
-                     for {url} with message: {response.json().get('message')}"
+                     for {url} with message: {response.json().get('message')}",
+                status_code=response.status_code,
             )
         return response.content
 
@@ -180,14 +183,13 @@ class Client:
             raise FailedToRetrieveItemException(
                 f"Unable to retrieve items. Received {response.status_code} \
                      for {url} with message: {response.json().get('message')}",
-                status_code=response.status_code
+                status_code=response.status_code,
             )
 
         if len(response.json()) != 1:
             raise FailedToRetrieveItemException(
                 f"Found {len(response.json())} items in vault {vault_id} with \
-                    title {title}",
-                status_code=response.status_code
+                    title {title}"
             )
 
         item_summary = self.serializer.deserialize(response.content, "list[SummaryItem]")[0]
@@ -219,7 +221,7 @@ class Client:
             raise FailedToRetrieveItemException(
                 f"Unable to retrieve items. Received {response.status_code} \
                      for {url} with message: {response.json().get('message')}",
-                status_code=response.status_code
+                status_code=response.status_code,
             )
 
         return self.serializer.deserialize(response.content, "list[SummaryItem]")
@@ -242,7 +244,8 @@ class Client:
         except HTTPError:
             raise FailedToRetrieveItemException(
                 f"Unable to delete item. Received {response.status_code}\
-                     for {url} with message: {response.json().get('message')}"
+                     for {url} with message: {response.json().get('message')}",
+                status_code=response.status_code,
             )
 
     def create_item(self, vault_id: str, item: Item) -> Item:
@@ -267,7 +270,8 @@ class Client:
         except HTTPError:
             raise FailedToRetrieveItemException(
                 f"Unable to post item. Received {response.status_code}\
-                    for {url} with message: {response.json().get('message')}"
+                    for {url} with message: {response.json().get('message')}",
+                status_code=response.status_code,
             )
         return self.serializer.deserialize(response.content, "Item")
 
@@ -296,7 +300,8 @@ class Client:
         except HTTPError:
             raise FailedToRetrieveItemException(
                 f"Unable to post item. Received {response.status_code}\
-                    for {url} with message: {response.json().get('message')}"
+                    for {url} with message: {response.json().get('message')}",
+                status_code=response.status_code,
             )
         return self.serializer.deserialize(response.content, "Item")
 
