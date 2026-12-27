@@ -128,6 +128,9 @@ vault_id = "{vault_id}"
 # Get a list of all items in a vault
 items = connect_client.get_items("{vault_id}")
 
+# Get a list of item summaries with a specific tag (`get_items_by_tags` is an alias)
+tagged_items = connect_client.get_items_by_tag(vault_id, "{tag}")
+
 # Create an item
 new_item = Item(
     title="Example Login Item",

@@ -193,6 +193,8 @@ class AsyncClient:
 
         Args:
             vault_id (str): The id of the vault in which to get the items from
+            filter_query (str): A optional query statement. `title eq "Example Item"`
+                or `tag eq "example-tag"`
 
         Raises:
             FailedToRetrieveItemException: Thrown when a HTTP error is returned
@@ -216,6 +218,35 @@ class AsyncClient:
             )
 
         return self.serializer.deserialize(response.content, "list[SummaryItem]")
+
+    async def get_items_by_tag(self, vault_id: str, tag: str) -> List[SummaryItem]:
+        """Returns a list of item summaries in the specified vault with the given tag
+
+        Args:
+            vault_id (str): The id of the vault in which to get the items from
+            tag (str): The tag to filter the items by
+
+        Raises:
+            FailedToRetrieveItemException: Thrown when a HTTP error is returned
+            from the 1Password Connect API
+
+        Returns:
+            List[SummaryItem]: A list of summarized items with the given tag
+        """
+        filter_query = f'tag eq "{tag}"'
+        return await self.get_items(vault_id, filter_query=filter_query)
+
+    async def get_items_by_tags(self, vault_id: str, tag: str) -> List[SummaryItem]:
+        """Alias for `get_items_by_tag`
+
+        Args:
+            vault_id (str): The id of the vault in which to get the items from
+            tag (str): The tag to filter the items by
+
+        Returns:
+            List[SummaryItem]: A list of summarized items with the given tag
+        """
+        return await self.get_items_by_tag(vault_id, tag)
 
     async def delete_item(self, item_id: str, vault_id: str) -> None:
         """Deletes a specified item from a specified vault

@@ -274,6 +274,110 @@ async def test_get_items_async(respx_mock):
     assert mock.called
 
 
+@pytest.mark.parametrize('tag', ['secret-service', 'my tag', 'tag+A&B#1%20', 'caf\u00e9'])
+def test_get_items_by_tag(respx_mock, tag):
+    expected_items = get_items_with_tags([tag])
+    expected_path = f"/v1/vaults/{VAULT_ID}/items"
+
+    mock = respx_mock.get(expected_path, params={'filter': f'tag eq "{tag}"'}).mock(
+        return_value=Response(200, json=expected_items)
+    )
+
+    items = SS_CLIENT.get_items_by_tag(VAULT_ID, tag)
+    assert len(expected_items) == len(items)
+    compare_summary_items(expected_items[0], items[0])
+    assert items[0].tags == [tag]
+    assert mock.called
+    assert mock.call_count == 1
+    assert mock.calls[0].request.url.params["filter"] == f'tag eq "{tag}"'
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('tag', ['secret-service', 'my tag', 'tag+A&B#1%20', 'caf\u00e9'])
+async def test_get_items_by_tag_async(respx_mock, tag):
+    expected_items = get_items_with_tags([tag])
+    expected_path = f"/v1/vaults/{VAULT_ID}/items"
+
+    mock = respx_mock.get(expected_path, params={'filter': f'tag eq "{tag}"'}).mock(
+        return_value=Response(200, json=expected_items)
+    )
+
+    items = await SS_CLIENT_ASYNC.get_items_by_tag(VAULT_ID, tag)
+    assert len(expected_items) == len(items)
+    compare_summary_items(expected_items[0], items[0])
+    assert items[0].tags == [tag]
+    assert mock.called
+    assert mock.call_count == 1
+    assert mock.calls[0].request.url.params["filter"] == f'tag eq "{tag}"'
+
+
+def test_get_items_by_tag_returns_multiple_matches(respx_mock):
+    expected_items = get_items_with_tags(['secret-service', 'prod'], count=2)
+    expected_path = f"/v1/vaults/{VAULT_ID}/items"
+
+    mock = respx_mock.get(expected_path, params={'filter': 'tag eq "secret-service"'}).mock(
+        return_value=Response(200, json=expected_items)
+    )
+
+    items = SS_CLIENT.get_items_by_tag(VAULT_ID, 'secret-service')
+    assert len(expected_items) == len(items)
+    compare_summary_items(expected_items[1], items[1])
+    assert all('secret-service' in item.tags for item in items)
+    assert mock.called
+
+
+def test_get_items_by_tag_no_matches(respx_mock):
+    expected_path = f"/v1/vaults/{VAULT_ID}/items"
+
+    mock = respx_mock.get(expected_path, params={'filter': 'tag eq "missing"'}).mock(
+        return_value=Response(200, json=[])
+    )
+
+    items = SS_CLIENT.get_items_by_tag(VAULT_ID, 'missing')
+    assert items == []
+    assert mock.called
+
+
+@pytest.mark.asyncio
+async def test_get_items_by_tag_no_matches_async(respx_mock):
+    expected_path = f"/v1/vaults/{VAULT_ID}/items"
+
+    mock = respx_mock.get(expected_path, params={'filter': 'tag eq "missing"'}).mock(
+        return_value=Response(200, json=[])
+    )
+
+    items = await SS_CLIENT_ASYNC.get_items_by_tag(VAULT_ID, 'missing')
+    assert items == []
+    assert mock.called
+
+
+def test_get_items_by_tags_alias(respx_mock):
+    expected_items = get_items_with_tags(['secret-service'])
+    expected_path = f"/v1/vaults/{VAULT_ID}/items"
+
+    mock = respx_mock.get(expected_path, params={'filter': 'tag eq "secret-service"'}).mock(
+        return_value=Response(200, json=expected_items)
+    )
+
+    items = SS_CLIENT.get_items_by_tags(VAULT_ID, 'secret-service')
+    compare_summary_items(expected_items[0], items[0])
+    assert mock.called
+
+
+@pytest.mark.asyncio
+async def test_get_items_by_tags_alias_async(respx_mock):
+    expected_items = get_items_with_tags(['secret-service'])
+    expected_path = f"/v1/vaults/{VAULT_ID}/items"
+
+    mock = respx_mock.get(expected_path, params={'filter': 'tag eq "secret-service"'}).mock(
+        return_value=Response(200, json=expected_items)
+    )
+
+    items = await SS_CLIENT_ASYNC.get_items_by_tags(VAULT_ID, 'secret-service')
+    compare_summary_items(expected_items[0], items[0])
+    assert mock.called
+
+
 def test_delete_item(respx_mock):
     expected_items = get_items()
     expected_path = f"/v1/vaults/{VAULT_ID}/items/{ITEM_ID}"
@@ -372,6 +476,7 @@ def compare_summary_items(expected_item, returned_item):
     assert expected_item["vault"]["id"] == returned_item.vault.id
     assert expected_item["category"] == returned_item.category
     assert expected_item["version"] == returned_item.version
+    assert expected_item.get("tags") == returned_item.tags
 
 
 def compare_items(expected_item, returned_item):
@@ -408,6 +513,17 @@ def get_items_with_title(title: str):
     return [row]
 
 
+def get_items_with_tags(tags, count=1):
+    rows = []
+    for index in range(count):
+        row = dict(get_items()[0])
+        row["id"] = f"wepiqdxdzncjtnvmv5fegud{index:02d}x"
+        row["title"] = f"Test Login {index + 1}"
+        row["tags"] = list(tags)
+        rows.append(row)
+    return rows
+
+
 def get_items():
     return [{
         "id": "wepiqdxdzncjtnvmv5fegud4qy",
@@ -417,6 +533,7 @@ def get_items():
             "id": "hfnjvi6aymbsnfc2xeeoheizda"
         },
         "category": "LOGIN",
+        "tags": ["test-tag"],
         "lastEditedBy": "DOIHOHSV2NHK5HMSOLCWJUXFDM",
         "createdAt": "2020-10-29T17:52:17Z",
         "updatedAt": "2020-11-10T14:05:53Z"
