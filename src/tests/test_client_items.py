@@ -1,3 +1,4 @@
+import json
 import os
 import pytest
 from unittest import mock
@@ -294,6 +295,32 @@ async def test_delete_item_async(respx_mock):
     await SS_CLIENT_ASYNC.delete_item(ITEM_ID, VAULT_ID)
     assert mock.called
 
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("sdk", [SS_CLIENT, SS_CLIENT_ASYNC])
+async def test_create_login_groups_unsectioned_custom_fields(respx_mock, sdk):
+    item = models.Item(title=ITEM_TITLE, category="LOGIN", fields=[
+        models.Field(purpose="USERNAME", value="user"),
+        models.Field(label="region", value="west"),
+        models.Field(label="environment", value="test"),
+    ])
+    route = respx_mock.post(f"/v1/vaults/{VAULT_ID}/items").mock(
+        return_value=Response(201, json=item.to_dict())
+    )
+    if sdk is SS_CLIENT_ASYNC:
+        await sdk.create_item(VAULT_ID, item)
+    else:
+        sdk.create_item(VAULT_ID, item)
+
+    body = json.loads(route.calls.last.request.content)
+    section, = body["sections"]
+    assert section["id"]
+    assert "section" not in body["fields"][0]
+    for field in body["fields"][1:]:
+        assert field["section"] == {"id": section["id"]}
+    assert item.sections is None
+    assert all(field.section is None for field in item.fields)
 
 
 def test_create_item(respx_mock):
