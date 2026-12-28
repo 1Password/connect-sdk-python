@@ -138,6 +138,22 @@ def test_load_dict(respx_mock):
     assert config_with_values['password'] == PASSWORD_VALUE
 
 
+@pytest.mark.parametrize("default", ["fallback", "", None])
+def test_load_dict_missing_field_uses_default(respx_mock, default):
+    respx_mock.get(f"v1/vaults/{VAULT_ID}/items/{ITEM_ID1}").mock(
+        return_value=Response(200, json=item)
+    )
+    config = {
+        "missing": {"opitem": ITEM_ID1, "opfield": ".missing", "opvault": VAULT_ID, "default": default},
+        "username": {"opitem": ITEM_ID1, "opfield": ".username", "opvault": VAULT_ID, "default": "fallback"},
+    }
+
+    assert onepasswordconnectsdk.load_dict(SS_CLIENT, config) == {
+        "missing": default,
+        "username": USERNAME_VALUE,
+    }
+
+
 def test_load_dict_empty_field_returns_none(respx_mock):
     config_dict = {
         "username": {

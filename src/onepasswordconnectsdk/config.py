@@ -88,6 +88,9 @@ def load_dict(client: "Client", config: dict):
     opvault: Only required if OP_VAULT is not set. Used to decribe the
     vault in which to fetch the item
 
+    default (optional): value to return when the field is missing.
+    Without a default, a missing field raises UnknownSectionAndFieldTag.
+
     Args:
         client (Client): An instantied 1Password Connect client.
 
@@ -102,6 +105,7 @@ def load_dict(client: "Client", config: dict):
 
     items: dict = {}
     config_values: Dict[str, Optional[str]] = {}
+    defaults = {name: tags["default"] for name, tags in config.items() if "default" in tags}
 
     for field, tags in config.items():
         item_tag = tags.get(ITEM_TAG)
@@ -123,7 +127,8 @@ def load_dict(client: "Client", config: dict):
     for item_key, item in items.items():
         _set_values_for_item(client=client,
                              parsed_item=item,
-                             config_dict=config_values)
+                             config_dict=config_values,
+                             defaults=defaults)
 
     return config_values
 
@@ -212,6 +217,7 @@ def _set_values_for_item(
     parsed_item: ParsedItem,
     config_dict={},
     config_object: object = None,
+    defaults: Optional[dict] = None,
 ):
     # Fetching the full item
     item: Item = client.get_item(parsed_item.item_title, parsed_item.vault_uuid)
@@ -251,6 +257,9 @@ def _set_values_for_item(
                 config_dict[parsed_field.name] = field.value
             break
         if not value_found:
+            if defaults is not None and parsed_field.name in defaults:
+                config_dict[parsed_field.name] = defaults[parsed_field.name]
+                continue
             raise UnknownSectionAndFieldTag(
                 f"There is no section {section} \
                 for field {label}"
