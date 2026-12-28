@@ -81,8 +81,8 @@ def load_dict(client: "Client", config: dict):
 
     opitem (required): describes the name of the item to access from 1Password
 
-    opfield (required): the section and field label, separated by the first
-    period. Additional periods are part of the field label. Use an empty
+    opfield (required): the section and field selector, separated by the first
+    period. The selector matches a label first, then an ID. Use an empty
     section for fields outside a section, for example .test.name@example.com.
 
     opvault: Only required if OP_VAULT is not set. Used to decribe the
@@ -140,9 +140,10 @@ def load(client: "Client", config: object):
 
     opitem (required): describes the name of the item to access from 1Password
 
-    opfield (required): describes the name of the field to access
+    opfield (required): identifies the field to access
     within the specified item. The first period separates the section from
-    the field label; additional periods are part of the field label.
+    the field selector. Additional periods are part of the selector.
+    Within the section, a matching label takes precedence over an ID.
 
     opvault: Only required if OP_VAULT is not set. Used to decribe
     the vault in which to fetch the item
@@ -232,29 +233,28 @@ def _set_values_for_item(
                 {parsed_field.name}"
             )
 
-        section, label = path_parts
+        section, selector = path_parts
         expected_section_id = (sections.get(section) or section) if section else None
-        value_found = False
+        id_match = None
         for field in item.fields:
-            try:
-                section_id = field.section.id
-            except AttributeError:
-                section_id = None
-
-            if field.label != label or section_id != expected_section_id:
+            section_id = field.section.id if field.section else None
+            if section_id != expected_section_id:
                 continue
+            if field.label == selector:
+                break
+            if id_match is None and field.id == selector:
+                id_match = field
+        else:
+            if id_match is None:
+                raise UnknownSectionAndFieldTag(
+                    f"There is no section {section} for field {selector}"
+                )
+            field = id_match
 
-            value_found = True
-            if config_object:
-                setattr(config_object, parsed_field.name, field.value)
-            else:
-                config_dict[parsed_field.name] = field.value
-            break
-        if not value_found:
-            raise UnknownSectionAndFieldTag(
-                f"There is no section {section} \
-                for field {label}"
-            )
+        if config_object:
+            setattr(config_object, parsed_field.name, field.value)
+        else:
+            config_dict[parsed_field.name] = field.value
 
 
 def _convert_sections_to_dict(sections: List[Section]):
