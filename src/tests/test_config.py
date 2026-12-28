@@ -29,7 +29,8 @@ CONFIG_CLASS = Config()
 
 @pytest.mark.parametrize("section", ["", "section1"])
 @pytest.mark.parametrize("use_object", [False, True])
-def test_load_dotted_field_labels(respx_mock, section, use_object):
+@pytest.mark.parametrize("selector", ["test.name@example.com", "email"])
+def test_load_field_label_or_id(respx_mock, section, use_object, selector):
     field = {"id": "email", "label": "test.name@example.com", "value": "secret"}
     if section:
         field["section"] = {"id": section}
@@ -37,12 +38,12 @@ def test_load_dotted_field_labels(respx_mock, section, use_object):
     respx_mock.get(f"v1/vaults/{VAULT_ID}/items/{ITEM_ID1}").mock(
         return_value=Response(200, json=payload)
     )
-    field_path = f"{section}.test.name@example.com"
+    field_path = f"{section}.{selector}"
     if use_object:
-        class DottedConfig:
+        class FieldConfig:
             password: f'opitem:{ITEM_ID1} opfield:{field_path} opvault:{VAULT_ID}'
 
-        result = onepasswordconnectsdk.load(SS_CLIENT, DottedConfig())
+        result = onepasswordconnectsdk.load(SS_CLIENT, FieldConfig())
         assert result.password == "secret"
     else:
         result = onepasswordconnectsdk.load_dict(SS_CLIENT, {
@@ -63,11 +64,13 @@ def test_load_dotted_field_labels(respx_mock, section, use_object):
 def test_load_duplicate_field_labels(respx_mock, use_object, label, section, root_first, expected):
     root = {"id": "root", "label": label, "value": "root"}
     other = {"id": "other", "label": label, "value": "other", "section": {"id": "sec1"}}
+    collision = {"id": label, "label": "different", "value": "id", "section": {"id": "sec2"}}
     target = {"id": "target", "label": label, "value": "target", "section": {"id": "sec2"}}
+    fields = [root, target, other] if root_first else [other, target, root]
     payload = dict(item, sections=[
         {"id": "sec1", "label": "Other"},
         {"id": "sec2", "label": "Main Login"},
-    ], fields=[root, target, other] if root_first else [other, target, root])
+    ], fields=[collision, *fields])
     respx_mock.get(f"v1/vaults/{VAULT_ID}/items/{ITEM_ID1}").mock(
         return_value=Response(200, json=payload)
     )
