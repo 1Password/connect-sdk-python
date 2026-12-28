@@ -6,7 +6,7 @@ import os
 
 from onepasswordconnectsdk.serializer import Serializer
 from onepasswordconnectsdk.config import ClientConfig
-from onepasswordconnectsdk.utils import build_headers, is_valid_uuid, PathBuilder, get_timeout
+from onepasswordconnectsdk.utils import build_headers, is_valid_uuid, PathBuilder, get_timeout, prepare_item_for_creation
 from onepasswordconnectsdk.errors import (
     FailedToRetrieveItemException,
     FailedToRetrieveVaultException,
@@ -256,7 +256,7 @@ class AsyncClient:
         """
 
         url = PathBuilder().vaults(vault_id).items().build()
-        response = await self.build_request("POST", url, item)
+        response = await self.build_request("POST", url, prepare_item_for_creation(item))
         try:
             response.raise_for_status()
         except HTTPError:

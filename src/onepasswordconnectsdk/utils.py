@@ -1,7 +1,11 @@
 import os
+from base64 import b32encode
+from copy import copy
 from urllib.parse import quote, urlencode
+from uuid import uuid4
 
 from httpx._client import DEFAULT_TIMEOUT_CONFIG, Timeout
+from onepasswordconnectsdk.models import FieldSection, Item, Section
 
 UUIDLength = 26
 ENV_CLIENT_REQUEST_TIMEOUT = "OP_CONNECT_CLIENT_REQ_TIMEOUT"
@@ -15,6 +19,30 @@ def is_valid_uuid(uuid):
         if valid is False:
             return False
     return True
+
+
+def prepare_item_for_creation(item: Item) -> Item:
+    """Group custom login fields so consumers can find them under a section."""
+    if item.category != "LOGIN" or not item.fields:
+        return item
+
+    custom_indices = [
+        index for index, field in enumerate(item.fields)
+        if not field.purpose and field.section is None
+    ]
+    if not custom_indices:
+        return item
+
+    section_id = b32encode(uuid4().bytes).decode("ascii").rstrip("=").lower()
+    result = copy(item)
+    result.sections = list(item.sections or [])
+    result.sections.append(Section(id=section_id, label="Custom fields"))
+    result.fields = list(item.fields)
+    for index in custom_indices:
+        field = copy(item.fields[index])
+        field.section = FieldSection(id=section_id)
+        result.fields[index] = field
+    return result
 
 
 def build_headers(token: str):
